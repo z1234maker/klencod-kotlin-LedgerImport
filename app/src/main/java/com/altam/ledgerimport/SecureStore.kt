@@ -22,6 +22,14 @@ class SecureStore(context: Context) {
         get() = sp.getString("key", "") ?: ""
         set(v) = sp.edit().putString("key", v.trim()).apply()
 
+    var accessCode: String
+        get() = sp.getString("access_code", "") ?: ""
+        set(v) = sp.edit().putString("access_code", v.trim()).apply()
+
+    var sessionToken: String
+        get() = sp.getString("session_token", "") ?: ""
+        set(v) = sp.edit().putString("session_token", v.trim()).apply()
+
     companion object {
         const val DEFAULT_URL = "https://ydzmvcqpudymulwxftly.supabase.co"
     }
