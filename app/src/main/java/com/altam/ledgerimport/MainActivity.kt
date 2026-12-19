@@ -63,7 +63,7 @@ fun AppScreen(vm: ImportViewModel = viewModel()) {
     var editSettings by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     var urlText by remember { mutableStateOf(ui.url) }
-    var keyText by remember { mutableStateOf("") }
+    var keyText by remember { mutableStateOf("") }\n    var accessCode by remember { mutableStateOf("") }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.load(uri)
