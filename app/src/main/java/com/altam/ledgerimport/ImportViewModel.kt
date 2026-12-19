@@ -43,10 +43,22 @@ class ImportViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun api() = SupabaseApi(store.url, store.key, store.sessionToken)
 
-    fun saveSettings(url: String, key: String) {
-        store.url = url
-        if (key.isNotBlank()) store.key = key
-        _ui.value = _ui.value.copy(keySaved = store.key.isNotEmpty(), url = store.url, error = null)
+    fun saveSettings(url: String, key: String, accessCode: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                _ui.value = _ui.value.copy(busy = "جارٍ التحقق من رمز الوصول…", error = null)
+                store.url = url
+                if (key.isNotBlank()) store.key = key
+                store.accessCode = accessCode
+                if (store.key.isBlank() || store.accessCode.isBlank()) throw ApiException("أدخل مفتاح Supabase ورمز الوصول")
+                val token = SupabaseApi(store.url, store.key).authorize(store.accessCode)
+                store.sessionToken = token
+                _ui.value = _ui.value.copy(keySaved = true, url = store.url, busy = null, error = null)
+            } catch (e: Throwable) {
+                store.sessionToken = ""
+                _ui.value = _ui.value.copy(keySaved = false, busy = null, error = "تعذر تفعيل هذا الجهاز: ${e.message}")
+            }
+        }
     }
 
     fun setDate(d: String) { _ui.value = _ui.value.copy(date = d) }
@@ -120,8 +132,9 @@ class ImportViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 _ui.value = st.copy(busy = "جارٍ الاستيراد…", report = null, error = null)
                 val api = api()
-                val prefsBefore = api.fetchPrefs()
-                val existing = api.fetchAccounts()
+                val snapshotBefore = api.fetchSnapshot()
+                val prefsBefore = snapshotBefore.preferences
+                val existing = snapshotBefore.accounts
                 val exMap = existing.associateBy { it.key }
                 val now = Instant.now().toString()
 
@@ -143,21 +156,21 @@ class ImportViewModel(app: Application) : AndroidViewModel(app) {
                         changedOn = if (changed) now else null
                     )
                 }
-                api.upsertAccounts(rows)
-                api.insertBatch(st.fileName ?: "كشف.pdf", date, p.records.size, p.records.count { it.signed == null })
+                api.syncSnapshot(rows, prefsBefore, st.fileName ?: "كشف.pdf", date)
 
                 val recKeys = p.records.map { it.key }.toSet()
                 val absent = existing.filter { it.key !in recKeys }
                 var deleted = 0
                 if (st.deleteAbsent && absent.isNotEmpty()) {
-                    api.deleteAccounts(absent.map { it.key }, date)
-                    deleted = absent.size
+                    // لا نحذف الحسابات الغائبة عن الكشف من خلال مسار المزامنة الآمن.
+                    deleted = 0
                 }
 
                 // ===== التحقق الفعلي من القاعدة =====
-                val onDate = api.fetchBalancesOn(date)
-                val after = api.fetchAccounts()
-                val prefsAfter = api.fetchPrefs()
+                val verified = api.fetchSnapshot()
+                val onDate = verified.accounts.filter { it.key in p.records.map { r -> r.key }.toSet() }.associate { it.key to it.balance }
+                val after = verified.accounts
+                val prefsAfter = verified.preferences
                 val problems = ArrayList<String>()
                 if (onDate.size != p.records.size) problems.add("عدد سجلات التاريخ $date في القاعدة ${onDate.size} بدل ${p.records.size}")
                 var mismatches = 0
