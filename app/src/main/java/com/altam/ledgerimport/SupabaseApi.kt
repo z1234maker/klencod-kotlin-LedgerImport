@@ -78,7 +78,7 @@ class SupabaseApi(
         }
         val prefs = JSONArray()
         preferences.forEach { p ->
-            prefs.put(JSONObject().put("account_key", p.key).put("is_favorite", p.favorite).put("is_blocked", p.blocked))
+            prefs.put(JSONObject().put("account_key", p.key).put("is_favorite", p.fav).put("is_blocked", p.blocked))
         }
         val body = JSONObject().put("accounts", accounts).put("preferences", prefs)
             .put("source_file", sourceFile).put("imported_on", date)
