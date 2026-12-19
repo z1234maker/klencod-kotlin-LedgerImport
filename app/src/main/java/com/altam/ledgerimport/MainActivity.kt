@@ -63,7 +63,8 @@ fun AppScreen(vm: ImportViewModel = viewModel()) {
     var editSettings by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     var urlText by remember { mutableStateOf(ui.url) }
-    var keyText by remember { mutableStateOf("") }\n    var accessCode by remember { mutableStateOf("") }
+    var keyText by remember { mutableStateOf("") }
+    var accessCode by remember { mutableStateOf("") }\n    var accessCode by remember { mutableStateOf("") }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.load(uri)
@@ -92,9 +93,15 @@ fun AppScreen(vm: ImportViewModel = viewModel()) {
                         visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth(), singleLine = true
                     )
+                    OutlinedTextField(
+                        value = accessCode, onValueChange = { accessCode = it },
+                        label = { Text("رمز الوصول لهذا الجهاز") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(), singleLine = true
+                    )
                     Button(onClick = {
-                        vm.saveSettings(urlText, keyText); keyText = ""; editSettings = false
-                    }) { Text("حفظ الإعدادات") }
+                        vm.saveSettings(urlText, keyText, accessCode); keyText = ""; accessCode = ""; editSettings = false
+                    }) { Text("حفظ وتفعيل الجهاز") }
                 } else {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("المفتاح محفوظ ✓", Modifier.weight(1f))
