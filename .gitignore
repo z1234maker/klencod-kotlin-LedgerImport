@@ -1,0 +1,14 @@
+# build
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+# بيانات العملاء والأسرار: لا ترفع أبداً إلى GitHub
+*.pdf
+*.xlsx
+*.xls
+*.csv
+*.json
+*.env
+secrets.*
