@@ -38,10 +38,10 @@ data class UiState(
 
 class ImportViewModel(app: Application) : AndroidViewModel(app) {
     private val store = SecureStore(app)
-    private val _ui = MutableStateFlow(UiState(keySaved = store.key.isNotEmpty(), url = store.url))
+    private val _ui = MutableStateFlow(UiState(keySaved = store.key.isNotEmpty() && store.sessionToken.isNotEmpty(), url = store.url))
     val ui: StateFlow<UiState> = _ui
 
-    private fun api() = SupabaseApi(store.url, store.key)
+    private fun api() = SupabaseApi(store.url, store.key, store.sessionToken)
 
     fun saveSettings(url: String, key: String) {
         store.url = url
@@ -82,7 +82,7 @@ class ImportViewModel(app: Application) : AndroidViewModel(app) {
         val p = _ui.value.parse ?: return
         try {
             _ui.value = _ui.value.copy(busy = "جارٍ المقارنة مع قاعدة البيانات…")
-            val existing = api().fetchAccounts()
+            val existing = api().fetchSnapshot().accounts
             val map = existing.associateBy { it.key }
             val keys = p.records.map { it.key }.toSet()
             val newRows = p.records.filter { it.key !in map }
