@@ -29,7 +29,7 @@ data class UiState(
     val parse: ParseResult? = null,
     val date: String = "",
     val compare: Compare? = null,
-    val deleteAbsent: Boolean = false,
+    val deleteAbsent: Boolean = true,
     val busy: String? = null,
     val report: String? = null,
     val reportOk: Boolean = false,
@@ -156,15 +156,10 @@ class ImportViewModel(app: Application) : AndroidViewModel(app) {
                         changedOn = if (changed) now else null
                     )
                 }
-                api.syncSnapshot(rows, prefsBefore, st.fileName ?: "كشف.pdf", date)
-
                 val recKeys = p.records.map { it.key }.toSet()
                 val absent = existing.filter { it.key !in recKeys }
-                var deleted = 0
-                if (st.deleteAbsent && absent.isNotEmpty()) {
-                    // لا نحذف الحسابات الغائبة عن الكشف من خلال مسار المزامنة الآمن.
-                    deleted = 0
-                }
+                val deleted = api.syncSnapshot(rows, prefsBefore, st.fileName ?: "كشف.pdf", date)
+                if (deleted != absent.size) throw ApiException("عدد الحسابات المحذوفة ($deleted) لا يطابق العدد المتوقع (${absent.size})")
 
                 // ===== التحقق الفعلي من القاعدة =====
                 val verified = api.fetchSnapshot()
@@ -182,7 +177,8 @@ class ImportViewModel(app: Application) : AndroidViewModel(app) {
                 val newCount = p.records.count { it.key !in exMap }
                 val expectedTotal = existing.size + newCount - deleted
                 if (after.size != expectedTotal) problems.add("إجمالي الحسابات ${after.size} بدل المتوقع $expectedTotal")
-                if (prefsBefore.toSet() != prefsAfter.toSet()) problems.add("تغيّرت المفضلة أو المحظورات!")
+                val expectedPrefs = prefsBefore.filter { it.key in recKeys }.toSet()
+                if (expectedPrefs != prefsAfter.toSet()) problems.add("تغيّرت المفضلة أو المحظورات للحسابات الباقية!")
                 val ok = problems.isEmpty()
 
                 val recs = p.records
