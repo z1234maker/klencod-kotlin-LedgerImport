@@ -69,7 +69,7 @@ class SupabaseApi(
         val previous: BigDecimal?, val changed: Boolean, val changeAmount: BigDecimal?, val changedOn: String?
     )
 
-    fun syncSnapshot(rows: List<Row>, preferences: List<DbPref>, sourceFile: String, date: String) {
+    fun syncSnapshot(rows: List<Row>, preferences: List<DbPref>, sourceFile: String, date: String): Int {
         val accounts = JSONArray()
         rows.forEach { r ->
             accounts.put(JSONObject()
@@ -82,6 +82,9 @@ class SupabaseApi(
         }
         val body = JSONObject().put("accounts", accounts).put("preferences", prefs)
             .put("source_file", sourceFile).put("imported_on", date)
-        call("POST", body)
+        val result = call("POST", body)
+        return result.optInt("deleted_count", -1).also {
+            if (it < 0) throw ApiException("الخادم لم يؤكد عدد الحسابات المحذوفة")
+        }
     }
 }
