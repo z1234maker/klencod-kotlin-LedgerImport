@@ -165,10 +165,7 @@ fun AppScreen(vm: ImportViewModel = viewModel()) {
                         if (c.absent.isNotEmpty()) {
                             Text("حسابات في القاعدة وغائبة عن الكشف (${c.absent.size}):")
                             c.absent.forEach { Text("− ${it.key} ${it.name}") }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("حذفها عند الاستيراد", Modifier.weight(1f))
-                                Switch(checked = ui.deleteAbsent, onCheckedChange = { vm.setDeleteAbsent(it) })
-                            }
+                            Text("سيتم حذف هذه الحسابات نهائياً عند اعتماد الاستيراد.", color = Color(0xFFB00020))
                         }
                     }
                 }
@@ -208,8 +205,7 @@ fun AppScreen(vm: ImportViewModel = viewModel()) {
             title = { Text("تأكيد الاستيراد") },
             text = {
                 Text(
-                    "سيتم تحديث الأرصدة بتاريخ ${ui.date}." +
-                        if (ui.deleteAbsent) "\nوسيتم حذف الحسابات الغائبة عن الكشف." else "\nالحسابات الغائبة ستبقى كما هي."
+                    "سيتم تحديث الأرصدة بتاريخ ${ui.date}.\nوسيتم حذف جميع الحسابات الغائبة عن الكشف نهائياً من قاعدة البيانات. لا يمكن التراجع عن هذا الحذف."
                 )
             },
             confirmButton = { TextButton(onClick = { confirm = false; vm.runImport() }) { Text("اعتماد") } },
