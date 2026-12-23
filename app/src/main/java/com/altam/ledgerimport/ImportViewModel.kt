@@ -18,6 +18,7 @@ data class Compare(
     val newRows: List<Rec>,
     val changed: Int,
     val unchanged: Int,
+    val changedRows: List<Rec>,
     val absent: List<DbAcc>,
     val signFlips: List<String>
 )
@@ -101,9 +102,11 @@ class ImportViewModel(app: Application) : AndroidViewModel(app) {
             var changed = 0
             var unchanged = 0
             val flips = ArrayList<String>()
+            val changedRows = ArrayList<Rec>()
             for (r in p.records) {
                 val e = map[r.key] ?: continue
                 if (sameBalance(e.balance, r.signed)) unchanged++ else {
+                    changedRows.add(r)
                     changed++
                     val o = e.balance
                     val n = r.signed
@@ -114,7 +117,7 @@ class ImportViewModel(app: Application) : AndroidViewModel(app) {
             }
             val absent = existing.filter { it.key !in keys }
             _ui.value = _ui.value.copy(
-                compare = Compare(existing.size, newRows, changed, unchanged, absent, flips), busy = null
+                compare = Compare(existing.size, newRows, changed, unchanged, changedRows, absent, flips), busy = null
             )
         } catch (e: Throwable) {
             _ui.value = _ui.value.copy(busy = null, error = "تعذّرت المقارنة: ${e.message}")
