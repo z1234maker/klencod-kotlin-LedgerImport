@@ -156,8 +156,17 @@ fun AppScreen(vm: ImportViewModel = viewModel()) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("المقارنة مع القاعدة (الحالية: ${c.existing})", style = MaterialTheme.typography.titleSmall)
-                        Text("جديدة: ${c.newRows.size} | تغيّرت: ${c.changed} | بلا تغيير: ${c.unchanged}")
-                        c.newRows.forEach { Text("＋ ${it.key} ${it.name}") }
+                        Text("تغيّرت: ${c.changed} | جديدة: ${c.newRows.size} | بلا تغيير: ${c.unchanged}")
+                        if (c.changedRows.isNotEmpty()) {
+                            Text("⬆ الحسابات المتغيرة — تظهر أولاً", color = Color(0xFFB26A00), style = MaterialTheme.typography.titleSmall)
+                            c.changedRows.forEach { r ->
+                                Text("↕ ${r.key} ${r.name} | الرصيد الجديد: ${r.signed?.toPlainString() ?: "غير محدد"}", color = Color(0xFFB26A00))
+                            }
+                        }
+                        if (c.newRows.isNotEmpty()) {
+                            Text("الحسابات الجديدة")
+                            c.newRows.forEach { Text("＋ ${it.key} ${it.name}") }
+                        }
                         if (c.signFlips.isNotEmpty()) {
                             Text("⚠️ تغيّرت الإشارة (مدين/دائن) في:", color = Color(0xFFB26A00))
                             c.signFlips.forEach { Text("• $it", color = Color(0xFFB26A00)) }
