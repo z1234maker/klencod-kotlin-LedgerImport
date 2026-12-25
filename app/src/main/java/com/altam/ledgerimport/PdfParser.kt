@@ -11,16 +11,17 @@ import java.text.Normalizer
 
 /**
  * قارئ كشف "كافة الحسابات". يعتمد على مواضع الأحرف في الصفحة:
- *  - عمود الرقم: x بين 281 و335
- *  - عمود العملة: x بين 335 و420 (حروف)
- *  - عمود المبلغ: أرقام x >= 335؛ مدين إذا انتهى الرقم عند x > 490، وإلا دائن
- *  - اسم الحساب: x < 281
+ *  - عمود الرقم يُحدد نسبةً إلى عرض الصفحة (39%-51%)؛
+ *    في كشف A4 المرفق يقع فعلياً تقريباً بين x=249 و289.
+ *  - عمود العملة: بعد الرقم وحتى x=420 تقريباً (حروف).
+ *  - عمود المبلغ: أرقام بعد عمود الرقم؛ مدين إذا انتهى الرقم بعد x=490 تقريباً.
+ *  - اسم الحساب: قبل عمود الرقم.
  */
 object PdfParser {
-    private const val NUM_LO = 281f
-    private const val NUM_HI = 335f
-    private const val CUR_HI = 420f
-    private const val DEBIT_X = 490f
+    private const val NUM_LO_RATIO = 0.39f
+    private const val NUM_HI_RATIO = 0.51f
+    private const val CUR_HI_RATIO = 0.71f
+    private const val DEBIT_X_RATIO = 0.82f
     private const val MAX_ROW_Y = 800f
     private const val ROW_TOL = 8f
 
@@ -128,8 +129,16 @@ object PdfParser {
                 val ch = col.chars
                 if (p == 1) date = readStatementDate(ch)
 
+                // حدود الأعمدة تُحسب من عرض صفحة PDF؛ الإحداثيات الثابتة السابقة
+                // كانت تستبعد أرقام الحسابات في ملفات A4 (مراكز الأرقام عند x≈253..285).
+                val pageWidth = doc.getPage(p - 1).mediaBox.width
+                val numLo = pageWidth * NUM_LO_RATIO
+                val numHi = pageWidth * NUM_HI_RATIO
+                val curHi = pageWidth * CUR_HI_RATIO
+                val debitX = pageWidth * DEBIT_X_RATIO
+
                 // 1) الصفوف: أرقام الحسابات
-                val numChars = ch.filter { it.cx >= NUM_LO && it.cx < NUM_HI && it.y < MAX_ROW_Y }
+                val numChars = ch.filter { it.cx >= numLo && it.cx < numHi && it.y < MAX_ROW_Y }
                     .sortedWith(compareBy({ it.y }, { it.x0 }))
                 val clusters = ArrayList<MutableList<Ch>>()
                 for (c in numChars) {
@@ -148,10 +157,10 @@ object PdfParser {
                 for (c in ch) {
                     val numeric = isNumeric(c.t)
                     val kind = when {
-                        c.cx >= NUM_LO && c.cx < NUM_HI && isDigits(c.t) -> continue
-                        numeric && c.cx >= NUM_HI -> 'a'
-                        c.cx < NUM_LO -> 'n'
-                        c.cx >= NUM_HI && c.cx < CUR_HI && !numeric -> 'c'
+                        c.cx >= numLo && c.cx < numHi && isDigits(c.t) -> continue
+                        numeric && c.cx >= numHi -> 'a'
+                        c.cx < numLo -> 'n'
+                        c.cx >= numHi && c.cx < curHi && !numeric -> 'c'
                         else -> continue
                     }
                     var best: Row? = null
@@ -181,7 +190,7 @@ object PdfParser {
                     if (amtText.isNotEmpty()) {
                         try {
                             amount = BigDecimal(amtText)
-                            side = if (r.amt.maxOf { it.x1 } > DEBIT_X) 'D' else 'C'
+                            side = if (r.amt.maxOf { it.x1 } > debitX) 'D' else 'C'
                         } catch (e: NumberFormatException) {
                             errors.add("صفحة $p: مبلغ غير مقروء للحساب ${r.number}: $amtText")
                             continue
